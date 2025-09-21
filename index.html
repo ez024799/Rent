@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>租金計算器</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        input, button { margin: 10px 0; }
+        label { font-weight: bold; }
+        .month-rent { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h2>租金計算器</h2>
+    <form id="calculator">
+        <label for="rent">每月租金（元）：</label>
+        <input type="number" id="rent" placeholder="例如 150000" required><br>
+
+        <label for="checkin">入住日期：</label>
+        <input type="date" id="checkin" required><br>
+
+        <label for="checkout">退房日期：</label>
+        <input type="date" id="checkout" required><br>
+
+        <button type="button" onclick="calculateRent()">計算租金</button>
+    </form>
+
+    <h3>計算結果：</h3>
+    <p>日租金：<span id="dailyRent">0</span> 元</p>
+    <p>總租金：<span id="totalRent">0</span> 元</p>
+
+    <div id="monthlyRentDetails"></div>
+
+    <script>
+        function calculateRent() {
+            const rent = parseFloat(document.getElementById("rent").value);  // 每月租金
+            const checkin = new Date(document.getElementById("checkin").value);  // 入住日期
+            const checkout = new Date(document.getElementById("checkout").value);  // 退房日期
+
+            // 檢查日期有效性
+            if (isNaN(rent) || checkin >= checkout) {
+                alert("請檢查日期和租金是否正確！");
+                return;
+            }
+
+            // 計算日租金並向上取整
+            const dailyRent = Math.ceil(rent / 30);
+
+            // 顯示日租金
+            document.getElementById("dailyRent").textContent = dailyRent;
+
+            let totalRent = 0;
+            let rentDetails = '';
+
+            let currentYear = checkin.getFullYear();
+            let currentMonth = checkin.getMonth(); // 從入住月開始
+
+            // 計算入住月的租金（按天計算）
+            let daysInCheckinMonth = new Date(currentYear, currentMonth + 1, 0).getDate() - checkin.getDate() + 1;
+            let checkinRent = dailyRent * daysInCheckinMonth;
+            totalRent += checkinRent;
+            rentDetails += `<div class="month-rent">入住月份（${currentYear}年 ${currentMonth + 1}月）：日租金計算 - ${checkinRent} 元</div>`;
+
+            // 計算中間完整月份的租金（如果有）
+            let fullMonthYear = currentYear;
+            let fullMonthMonth = currentMonth + 1;
+            
+            // 從入住月份的下個月開始列出完整的月份
+            while (fullMonthYear < checkout.getFullYear() || (fullMonthYear === checkout.getFullYear() && fullMonthMonth < checkout.getMonth() + 1)) {
+                if (fullMonthMonth > 12) {
+                    fullMonthMonth = 1;
+                    fullMonthYear++;
+                }
+
+                // 确保不再显示入住月份作为完整月份
+                if (fullMonthYear === checkin.getFullYear() && fullMonthMonth === checkin.getMonth() + 1) {
+                    fullMonthMonth++;
+                    continue;
+                }
+
+                let monthRent = rent;
+                totalRent += monthRent;
+                rentDetails += `<div class="month-rent">完整月份（${fullMonthYear}年 ${fullMonthMonth}月）：月租金 - ${monthRent} 元</div>`;
+                fullMonthMonth++;
+            }
+
+            // 退房月份的租金（按天計算），只有退房月份才計算
+            if (checkout.getMonth() + 1 === fullMonthMonth) {
+                let daysInCheckoutMonth = checkout.getDate();
+                let checkoutRent = dailyRent * daysInCheckoutMonth;
+                totalRent += checkoutRent;
+                rentDetails += `<div class="month-rent">退房月份（${checkout.getFullYear()}年 ${checkout.getMonth() + 1}月）：日租金計算 - ${checkoutRent} 元</div>`;
+            }
+
+            // 顯示每月租金細節
+            document.getElementById("monthlyRentDetails").innerHTML = rentDetails;
+
+            // 顯示總租金
+            document.getElementById("totalRent").textContent = totalRent.toFixed(0);
+        }
+    </script>
+</body>
+</html>
